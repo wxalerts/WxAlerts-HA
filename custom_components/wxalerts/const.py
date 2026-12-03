@@ -72,10 +72,10 @@ TOPIC_ALERT_ROOT = "wxalerts/nws/v1/same/"
 # conditions, forecast).
 TOPICS_V1 = 1
 TOPICS_V2 = 2
-TOPIC_V2_ALERT_FMT = "V2/{user_id}/NWS/#"
-TOPIC_V2_ALERT_ROOT_FMT = "V2/{user_id}/NWS/"
-TOPIC_V2_USER_PREFIX_FMT = "V2/{user_id}/HA/{instance}/"
-TOPIC_V2_USER_WILDCARD_FMT = "V2/{user_id}/HA/{instance}/#"
+TOPIC_V2_ALERT_FMT = "V2/{account}/NWS/#"
+TOPIC_V2_ALERT_ROOT_FMT = "V2/{account}/NWS/"
+TOPIC_V2_USER_PREFIX_FMT = "V2/{account}/HA/{instance}/"
+TOPIC_V2_USER_WILDCARD_FMT = "V2/{account}/HA/{instance}/#"
 # V2 alerts are not retained and carry no description or instruction. They are
 # read from the public API: the ones in force when the feed connects, and the
 # detail of each alert the feed announces.
@@ -306,9 +306,14 @@ CONF_EVENT_SENSORS = "event_sensors"
 CONF_PHENOMENON_SENSORS = "phenomenon_sensors"
 
 # Which topic set the API told this instance to use (1 or 2), and the account
-# id and instance key the V2 topics are built from. Written by the
-# registration and refreshed by the heartbeat.
+# segment and instance key the V2 topics are built from. Written by the
+# registration and refreshed by the heartbeat. The account segment is the
+# account's MQTT key (the API field ``v2_key``) or, until the API stops sending
+# it, the integer account id (``v2_user_id``) as a string. Entries written by
+# 1.1.x hold only the integer ``v2_user_id``; they are still read.
 CONF_TOPICS_VERSION = "topics_version"
+CONF_V2_KEY = "v2_key"
+CONF_V2_ACCOUNT = "v2_account"
 CONF_V2_USER_ID = "v2_user_id"
 CONF_V2_INSTANCE = "v2_instance"
 

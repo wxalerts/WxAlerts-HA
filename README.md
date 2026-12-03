@@ -379,17 +379,23 @@ starts, with no polling.
 ### The newer topic set (MQTT V2)
 
 When the API advertises it (the registration and every heartbeat carry
-`topics_version: 2`, the account id and this instance's key), the integration
+`topics_version: 2`, the account's MQTT key as `v2_key` and this instance's key), the integration
 uses the V2 topics instead and reconnects once to switch. Until then, and
 against an API that has never heard of V2, it keeps using the topics above;
 an instance moves back on its own if the API stops advertising V2.
 
-- **Two subscriptions, however many places you have**: `V2/<account id>/NWS/#`
+- **Two subscriptions, however many places you have**: `V2/<account>/NWS/#`
   (your alerts, already filtered to your places) and
-  `V2/<account id>/HA/<instance>/#` (places, storm cells, current conditions,
+  `V2/<account>/HA/<instance>/#` (places, storm cells, current conditions,
   forecasts and the feed status, with the same subtopics and payloads as
   before). The county limit above no longer applies, and a place with no
   county now gets alerts too.
+- **`<account>` is your account's MQTT key**: 12 characters (lower case
+  letters and digits, no `l`, `o`, `0` or `1`) that do not reveal your
+  account number. While the API still sends the integer account id
+  (`v2_user_id`) and no key, the integration uses that id in its place; once
+  the API sends the key it switches to it with one reconnect. Diagnostics
+  redact the account segment.
 - **Alerts belong to places**, not counties. Two places in one county no
   longer share an alert: a polygon warning shows only on the places inside it.
   A partial cancellation removes the alert from the places it releases and

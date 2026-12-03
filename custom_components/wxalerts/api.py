@@ -16,7 +16,6 @@ from http import HTTPStatus
 from typing import Any
 
 import aiohttp
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
@@ -24,6 +23,7 @@ from homeassistant.helpers import config_entry_oauth2_flow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 
+from .alerts_v2 import account_segment
 from .const import (
     API_ALERT_PAGE_URL_FMT,
     API_ALERTS_AT_URL,
@@ -33,7 +33,9 @@ from .const import (
     CONF_INSTANCE_ID,
     CONF_TOKEN,
     CONF_TOPICS_VERSION,
+    CONF_V2_ACCOUNT,
     CONF_V2_INSTANCE,
+    CONF_V2_KEY,
     CONF_V2_USER_ID,
     DOMAIN,
     HA_OAUTH_CLIENT_ID,
@@ -225,25 +227,24 @@ def topics_data(payload: dict[str, Any]) -> dict[str, Any]:
     """The entry fields that say which topic set to use.
 
     V2 only when the API says so completely: ``topics_version`` 2 with the
-    account id and the instance key. Anything else, including an API that has
+    account segment (``v2_key``, or the integer ``v2_user_id`` until the API
+    drops it) and the instance key. Anything else, including an API that has
     never heard of V2, is V1.
     """
-    user_id = payload.get(CONF_V2_USER_ID)
+    account = account_segment(payload.get(CONF_V2_KEY), payload.get(CONF_V2_USER_ID))
     instance = payload.get(CONF_V2_INSTANCE)
     if (
         payload.get(CONF_TOPICS_VERSION) == TOPICS_V2
-        and isinstance(user_id, int)
-        and not isinstance(user_id, bool)
-        and user_id > 0
+        and account is not None
         and isinstance(instance, str)
         and _INSTANCE_KEY.match(instance)
     ):
         return {
             CONF_TOPICS_VERSION: TOPICS_V2,
-            CONF_V2_USER_ID: user_id,
+            CONF_V2_ACCOUNT: account,
             CONF_V2_INSTANCE: instance,
         }
-    return {CONF_TOPICS_VERSION: TOPICS_V1, CONF_V2_USER_ID: None, CONF_V2_INSTANCE: None}
+    return {CONF_TOPICS_VERSION: TOPICS_V1, CONF_V2_ACCOUNT: None, CONF_V2_INSTANCE: None}
 
 
 def broker_data(registration: dict[str, Any], instance_id: str | None = None) -> dict[str, Any]:

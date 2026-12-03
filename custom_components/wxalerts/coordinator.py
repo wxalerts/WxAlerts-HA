@@ -36,6 +36,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.ssl import get_default_context
 
 from .alerts_v2 import (
+    account_segment,
     alert_key,
     from_api,
     merge_detail,
@@ -44,6 +45,7 @@ from .alerts_v2 import (
 )
 from .const import (
     CONF_TOPICS_VERSION,
+    CONF_V2_ACCOUNT,
     CONF_V2_INSTANCE,
     CONF_V2_USER_ID,
     TOPICS_V1,
@@ -494,19 +496,22 @@ class WxAlertsCoordinator:
         self._password: str = entry.data.get(CONF_PASSWORD, "")
         # Which topic set the API told this instance to use. V1 unless the
         # registration or a heartbeat said V2 and gave both parts of its names.
-        self.v2_user_id: int | None = None
+        self.v2_account: str | None = None
         self.v2_instance: str | None = None
-        if (
-            entry.data.get(CONF_TOPICS_VERSION) == TOPICS_V2
-            and isinstance(entry.data.get(CONF_V2_USER_ID), int)
-            and isinstance(entry.data.get(CONF_V2_INSTANCE), str)
+        if entry.data.get(CONF_TOPICS_VERSION) == TOPICS_V2 and isinstance(
+            entry.data.get(CONF_V2_INSTANCE), str
         ):
-            self.v2_user_id = entry.data[CONF_V2_USER_ID]
-            self.v2_instance = entry.data[CONF_V2_INSTANCE]
-        self.topics_version = TOPICS_V2 if self.v2_user_id else TOPICS_V1
+            # An entry from 1.1.x holds only the integer v2_user_id.
+            account = account_segment(
+                entry.data.get(CONF_V2_ACCOUNT), entry.data.get(CONF_V2_USER_ID)
+            )
+            if account is not None:
+                self.v2_account = account
+                self.v2_instance = entry.data[CONF_V2_INSTANCE]
+        self.topics_version = TOPICS_V2 if self.v2_account else TOPICS_V1
         if self.v2:
             self.topic_prefix = TOPIC_V2_USER_PREFIX_FMT.format(
-                user_id=self.v2_user_id, instance=self.v2_instance
+                account=self.v2_account, instance=self.v2_instance
             )
         else:
             self.topic_prefix = TOPIC_USER_PREFIX_FMT.format(username=self.username)
@@ -638,10 +643,10 @@ class WxAlertsCoordinator:
             # alerts (already filtered to its places) and this instance's own
             # topics. No county limit applies.
             return [
-                (TOPIC_V2_ALERT_FMT.format(user_id=self.v2_user_id), 1),
+                (TOPIC_V2_ALERT_FMT.format(account=self.v2_account), 1),
                 (
                     TOPIC_V2_USER_WILDCARD_FMT.format(
-                        user_id=self.v2_user_id, instance=self.v2_instance
+                        account=self.v2_account, instance=self.v2_instance
                     ),
                     1,
                 ),
@@ -891,7 +896,7 @@ class WxAlertsCoordinator:
         advertised = topics_data(standing)
         current = {
             CONF_TOPICS_VERSION: self.topics_version,
-            CONF_V2_USER_ID: self.v2_user_id,
+            CONF_V2_ACCOUNT: self.v2_account,
             CONF_V2_INSTANCE: self.v2_instance,
         }
         if advertised == current:
@@ -927,7 +932,7 @@ class WxAlertsCoordinator:
     # ===========================================================================
     async def _handle_message(self, topic: str, payload: bytes) -> None:
         if self.v2 and topic.startswith(
-            TOPIC_V2_ALERT_ROOT_FMT.format(user_id=self.v2_user_id)
+            TOPIC_V2_ALERT_ROOT_FMT.format(account=self.v2_account)
         ):
             self._handle_v2_alert(topic, payload)
             return
@@ -1717,7 +1722,7 @@ class WxAlertsCoordinator:
                 continue
             if self._v2_ended.get(alert["short_id"], 0.0) >= started:
                 continue
-            listed[alert_key(self.v2_user_id or 0, alert)] = alert
+            listed[alert_key(self.v2_account or "", alert)] = alert
         changed = False
         for key in list(county):
             heard = self._v2_seen.get((scope, key), 0.0)

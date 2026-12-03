@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **MQTT V2 topics use the account's MQTT key.** The second segment of the V2
+  topics, `V2/<account>/...`, is now the 12 character key the API sends as
+  `v2_key` instead of the integer account id, which revealed how many accounts
+  exist. While the API still sends only `v2_user_id`, the integration keeps using
+  that id, and it moves to the key by itself, with one reconnect, when the API
+  starts sending it. An invalid key is ignored. Existing installs need no action.
+
 ## 1.1.1
 
 No change to how the integration works.
