@@ -19,6 +19,7 @@ from . import WxAlertsConfigEntry
 from .const import (
     CONF_INSTANCE_ID,
     CONF_TOKEN,
+    CONF_V2_ACCOUNT,
     CONF_V2_INSTANCE,
     CONF_V2_USER_ID,
     PLACE_LAT,
@@ -30,6 +31,7 @@ TO_REDACT = {
     CONF_PASSWORD,
     CONF_TOKEN,
     CONF_INSTANCE_ID,
+    CONF_V2_ACCOUNT,
     CONF_V2_USER_ID,
     CONF_V2_INSTANCE,
     PLACE_LAT,
@@ -48,8 +50,8 @@ async def async_get_config_entry_diagnostics(
         if username:
             topic = topic.replace(username, REDACTED)
         if coordinator.v2:
-            # V2 topics name the account id and the instance key instead.
-            topic = topic.replace(f"/{coordinator.v2_user_id}/", f"/{REDACTED}/")
+            # V2 topics name the account segment and the instance key instead.
+            topic = topic.replace(f"/{coordinator.v2_account}/", f"/{REDACTED}/")
             topic = topic.replace(f"/{coordinator.v2_instance}/", f"/{REDACTED}/")
         return topic
 

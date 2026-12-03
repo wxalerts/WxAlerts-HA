@@ -334,15 +334,17 @@ def forecast(issued_age_seconds: float = 600.0, days: int = 7, hours: int = 48) 
 # ===========================================================================
 # MQTT V2
 # ===========================================================================
+V2_ACCOUNT = "k3m9x2q7rwtz"
+# The integer account id the API sends until it drops it; 1.1.x entries hold it.
 V2_USER_ID = 42
 V2_INSTANCE = "k7x2q9mfw3"
-V2_PREFIX = f"V2/{V2_USER_ID}/HA/{V2_INSTANCE}/"
+V2_PREFIX = f"V2/{V2_ACCOUNT}/HA/{V2_INSTANCE}/"
 V2_TOPIC_PLACES = f"{V2_PREFIX}places"
 V2_TOPIC_STATUS = f"{V2_PREFIX}status"
 V2_TORNADO_ID = "52HcPf5Z"
-V2_TOPIC_TORNADO = f"V2/{V2_USER_ID}/NWS/KMOB/{V2_TORNADO_ID}"
+V2_TOPIC_TORNADO = f"V2/{V2_ACCOUNT}/NWS/KMOB/{V2_TORNADO_ID}"
 V2_SEVERE_ID = "1QgsckYl"
-V2_TOPIC_SEVERE = f"V2/{V2_USER_ID}/NWS/KMOB/{V2_SEVERE_ID}"
+V2_TOPIC_SEVERE = f"V2/{V2_ACCOUNT}/NWS/KMOB/{V2_SEVERE_ID}"
 
 
 def v2_alert(short_id: str = V2_TORNADO_ID, **overrides) -> dict:

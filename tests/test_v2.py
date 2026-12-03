@@ -23,6 +23,7 @@ from custom_components.wxalerts.alerts_v2 import (
 from custom_components.wxalerts.api import ApiUnavailable, broker_data, topics_data
 from custom_components.wxalerts.const import (
     CONF_TOPICS_VERSION,
+    CONF_V2_ACCOUNT,
     CONF_V2_INSTANCE,
     CONF_V2_USER_ID,
     EVENT_ALERT,
@@ -37,6 +38,7 @@ from .const import (
     PLACE_HOME,
     PREFIX,
     TOPIC_PLACES,
+    V2_ACCOUNT,
     V2_INSTANCE,
     V2_PREFIX,
     V2_SEVERE_ID,
@@ -53,7 +55,7 @@ from .const import (
 
 V2_DATA = {
     CONF_TOPICS_VERSION: 2,
-    CONF_V2_USER_ID: V2_USER_ID,
+    CONF_V2_ACCOUNT: V2_ACCOUNT,
     CONF_V2_INSTANCE: V2_INSTANCE,
 }
 ACTIVE_ALERT = "binary_sensor.wxalerts_home_active_alert"
@@ -94,6 +96,38 @@ async def start_v2(hass, places=None):
     return await start(hass, entry)
 
 
+async def test_an_entry_from_1_1_with_only_the_integer_id_still_loads(hass, api, mock_feed_client):
+    legacy = {
+        CONF_TOPICS_VERSION: 2,
+        CONF_V2_USER_ID: V2_USER_ID,
+        CONF_V2_INSTANCE: V2_INSTANCE,
+    }
+    coordinator = await start(hass, make_entry(**legacy))
+    assert coordinator.v2 and coordinator.v2_account == str(V2_USER_ID)
+    assert coordinator.topic_prefix == f"V2/{V2_USER_ID}/HA/{V2_INSTANCE}/"
+    # The API now advertises the same account as an integer: no reload. When it
+    # moves to the key, the entry follows once.
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        assert coordinator._follow_topics_version(
+            {"topics_version": 2, "v2_user_id": V2_USER_ID, "v2_instance": V2_INSTANCE}
+        ) is False
+        reload.assert_not_called()
+        assert coordinator._follow_topics_version(
+            {"topics_version": 2, "v2_key": V2_ACCOUNT, "v2_instance": V2_INSTANCE}
+        ) is True
+        reload.assert_called_once()
+    assert coordinator.entry.data[CONF_V2_ACCOUNT] == V2_ACCOUNT
+
+
+async def test_an_entry_with_a_malformed_account_is_v1(hass, api, mock_feed_client):
+    for bad in ({CONF_V2_ACCOUNT: "a/#"}, {CONF_V2_USER_ID: True}, {CONF_V2_USER_ID: "42"}):
+        coordinator = await start(
+            hass,
+            make_entry(**{CONF_TOPICS_VERSION: 2, CONF_V2_INSTANCE: V2_INSTANCE, **bad}),
+        )
+        assert not coordinator.v2
+
+
 def held(coordinator) -> dict:
     """Every alert the coordinator holds, by scope, leaving out empty scopes."""
     return {scope: county for scope, county in coordinator._alerts.items() if county}
@@ -109,30 +143,63 @@ def events(hass, name):
 # What the API advertises
 # ===========================================================================
 def test_v2_only_when_the_api_says_so_completely():
-    good = {"topics_version": 2, "v2_user_id": 42, "v2_instance": "k7x2q9mfw3"}
+    good = {"topics_version": 2, "v2_key": V2_ACCOUNT, "v2_instance": "k7x2q9mfw3"}
     assert topics_data(good) == V2_DATA
-    v1 = {CONF_TOPICS_VERSION: 1, CONF_V2_USER_ID: None, CONF_V2_INSTANCE: None}
+    v1 = {CONF_TOPICS_VERSION: 1, CONF_V2_ACCOUNT: None, CONF_V2_INSTANCE: None}
     assert topics_data({}) == v1  # an API that has never heard of V2
     assert topics_data({"topics_version": 1}) == v1
-    assert topics_data({**good, "v2_user_id": None}) == v1
-    assert topics_data({**good, "v2_user_id": True}) == v1
-    assert topics_data({**good, "v2_user_id": "42"}) == v1
+    assert topics_data({**good, "v2_key": None}) == v1
     assert topics_data({**good, "v2_instance": None}) == v1
+    assert topics_data({**good, "topics_version": 1}) == v1
+
+
+def test_the_key_is_preferred_and_the_integer_id_is_the_fallback():
+    base = {"topics_version": 2, "v2_instance": "k7x2q9mfw3"}
+    key = {CONF_TOPICS_VERSION: 2, CONF_V2_ACCOUNT: V2_ACCOUNT, CONF_V2_INSTANCE: "k7x2q9mfw3"}
+    # Both present: the key wins. After the cut v2_user_id is null.
+    assert topics_data({**base, "v2_key": V2_ACCOUNT, "v2_user_id": 42}) == key
+    assert topics_data({**base, "v2_key": V2_ACCOUNT, "v2_user_id": None}) == key
+    # Before the cut: only the integer id, used as a decimal string.
+    legacy = topics_data({**base, "v2_user_id": 42})
+    assert legacy == {**key, CONF_V2_ACCOUNT: "42"}
+    assert topics_data({**base, "v2_key": None, "v2_user_id": 42}) == legacy
+    # A bad key falls back to the id, and to V1 without one.
+    assert topics_data({**base, "v2_key": "BADKEY", "v2_user_id": 42}) == legacy
+    assert topics_data({**base, "v2_key": "BADKEY"})[CONF_TOPICS_VERSION] == 1
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "", "short", "k3m9x2q7rwtzz", "K3M9X2Q7RWTZ", "k3m9x2q7rwt0", "k3m9x2q7rwt1",
+        "k3m9x2q7rwtl", "k3m9x2q7rwto", "k3m9x2q7rw/z", "k3m9x2q7rw+z", "k3m9x2q7rw#z",
+        "k3m9x2q7rwt\n", 12, True, ["k3m9x2q7rwtz"],
+    ],
+)
+def test_an_invalid_key_is_refused(key):
+    out = topics_data({"topics_version": 2, "v2_key": key, "v2_instance": "k7x2q9mfw3"})
+    assert out[CONF_TOPICS_VERSION] == 1 and out[CONF_V2_ACCOUNT] is None
+
+
+@pytest.mark.parametrize("user_id", [None, True, False, 0, -4, "42", 4.0])
+def test_an_invalid_integer_id_is_refused(user_id):
+    out = topics_data({"topics_version": 2, "v2_user_id": user_id, "v2_instance": "k7x2q9mfw3"})
+    assert out[CONF_TOPICS_VERSION] == 1 and out[CONF_V2_ACCOUNT] is None
 
 
 @pytest.mark.parametrize("instance", ["a/b", "a+", "#", "a#", "", "UPPER", "x" * 41])
 def test_an_instance_key_that_could_widen_a_subscription_is_refused(instance):
-    out = topics_data({"topics_version": 2, "v2_user_id": 42, "v2_instance": instance})
+    out = topics_data({"topics_version": 2, "v2_key": V2_ACCOUNT, "v2_instance": instance})
     assert out[CONF_TOPICS_VERSION] == 1
 
 
 def test_the_registration_carries_the_topic_set_into_the_entry():
     out = broker_data(
-        {"username": "ha-x", "password": "p", "topics_version": 2, "v2_user_id": 42,
+        {"username": "ha-x", "password": "p", "topics_version": 2, "v2_key": V2_ACCOUNT,
          "v2_instance": "k7x2q9mfw3"},
         "iid",
     )
-    assert out[CONF_TOPICS_VERSION] == 2 and out[CONF_V2_USER_ID] == 42
+    assert out[CONF_TOPICS_VERSION] == 2 and out[CONF_V2_ACCOUNT] == V2_ACCOUNT
     # An old API's registration puts the entry back on V1.
     assert broker_data({"username": "ha-x", "password": "p"}, "iid")[CONF_TOPICS_VERSION] == 1
 
@@ -150,8 +217,8 @@ async def test_v2_subscribes_to_two_topics_whatever_the_places(hass, api, mock_f
     assert coordinator.v2
     assert coordinator.topic_prefix == V2_PREFIX
     assert coordinator.subscriptions == [
-        (f"V2/{V2_USER_ID}/NWS/#", 1),
-        (f"V2/{V2_USER_ID}/HA/{V2_INSTANCE}/#", 1),
+        (f"V2/{V2_ACCOUNT}/NWS/#", 1),
+        (f"V2/{V2_ACCOUNT}/HA/{V2_INSTANCE}/#", 1),
     ]
 
 
@@ -162,16 +229,16 @@ async def test_the_heartbeat_moves_an_entry_onto_v2_and_back(hass, api, mock_fee
         assert coordinator._follow_topics_version({}) is False
         reload.assert_not_called()
         assert coordinator._follow_topics_version(
-            {"topics_version": 2, "v2_user_id": 42, "v2_instance": V2_INSTANCE}
+            {"topics_version": 2, "v2_key": V2_ACCOUNT, "v2_instance": V2_INSTANCE}
         ) is True
         reload.assert_called_once_with(coordinator.entry.entry_id)
     assert coordinator.entry.data[CONF_TOPICS_VERSION] == 2
-    assert coordinator.entry.data[CONF_V2_USER_ID] == 42
+    assert coordinator.entry.data[CONF_V2_ACCOUNT] == V2_ACCOUNT
 
     v2 = await start_v2(hass)
     with patch.object(hass.config_entries, "async_schedule_reload") as reload:
         assert v2._follow_topics_version(
-            {"topics_version": 2, "v2_user_id": 42, "v2_instance": V2_INSTANCE}
+            {"topics_version": 2, "v2_key": V2_ACCOUNT, "v2_instance": V2_INSTANCE}
         ) is False
         # The API rolled back: no field at all reads as V1.
         assert v2._follow_topics_version({"instance_id": "x", "active": True}) is True
@@ -224,7 +291,7 @@ def test_a_bad_numeric_id_is_none(value):
 )
 def test_an_api_alert_is_keyed_by_the_topic_the_feed_uses(office, segment):
     alert = from_api(api_alert(office=office))
-    assert alert_key(7, alert) == f"V2/7/NWS/{segment}/{alert['short_id']}"
+    assert alert_key("7", alert) == f"V2/7/NWS/{segment}/{alert['short_id']}"
     assert office_segment(office) == segment
 
 
@@ -251,7 +318,7 @@ def test_an_alert_read_from_the_api_has_the_same_shape():
     assert alert["id"] == 1234 and alert["vtec"] == "KMOB.TO.W.0012.2026"
     assert alert["instruction"].startswith("TAKE COVER")
     assert alert["geometry_source"] == "polygon" and alert["action"] is None
-    assert alert_key(42, alert) == V2_TOPIC_TORNADO
+    assert alert_key(V2_ACCOUNT, alert) == V2_TOPIC_TORNADO
     assert from_api({"id": 1}) is None
 
 
@@ -721,6 +788,6 @@ async def test_diagnostics_name_the_topic_set_and_hide_the_ids(hass, api, mock_f
     assert result["state"]["topics_version"] == 2
     text = str(result)
     assert V2_INSTANCE not in text
-    assert f"V2/{V2_USER_ID}/" not in text
+    assert f"V2/{V2_ACCOUNT}/" not in text
     assert result["entry"]["data"][CONF_V2_INSTANCE] != V2_INSTANCE
     assert result["subscriptions"][0]["topic"].startswith("V2/**REDACTED**/NWS/")

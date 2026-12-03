@@ -25,6 +25,7 @@ short id.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .const import V2_ALERT_STATUS_ACTIVE, V2_SCOPE_PREFIX
@@ -183,8 +184,28 @@ def from_api(item: dict[str, Any], page: dict[str, Any] | None = None) -> dict[s
     }
 
 
-def alert_key(user_id: int, alert: dict[str, Any]) -> str:
+# The account segment of a V2 topic: the account's MQTT key, 12 characters of
+# lower case letters and digits without l, o, 0 and 1. It goes into topic
+# filters, so nothing else (no wildcard, no slash) is accepted from the API.
+ACCOUNT_KEY = re.compile(r"^[a-km-np-z2-9]{12}$")
+
+
+def account_segment(key: Any, user_id: Any) -> str | None:
+    """The V2 topic account segment from what the API (or an entry) holds.
+
+    The MQTT key when it has the right shape, else a positive integer account
+    id as a decimal string (the API sends it until the server drops it), else
+    None.
+    """
+    if isinstance(key, str) and ACCOUNT_KEY.match(key):
+        return key
+    if isinstance(user_id, int) and not isinstance(user_id, bool) and user_id > 0:
+        return str(user_id)
+    return None
+
+
+def alert_key(account: str, alert: dict[str, Any]) -> str:
     """The alert's identity in the state: the topic the feed publishes it on,
-    ``V2/<user id>/NWS/<office>/<short id>``, which is also how an alert loaded
+    ``V2/<account>/NWS/<office>/<short id>``, which is also how an alert loaded
     from the API is matched with a later message about it."""
-    return f"V2/{user_id}/NWS/{office_segment(alert.get('office'))}/{alert['short_id']}"
+    return f"V2/{account}/NWS/{office_segment(alert.get('office'))}/{alert['short_id']}"
