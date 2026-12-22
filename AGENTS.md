@@ -35,5 +35,12 @@ members. Personal preferences and machine-specific setup go in your own
   PR, and leave the merge to a maintainer. Release tags (`v*`) are
   maintainer-only too.
 - **Secrets** never go in the repo or an issue.
+- **File length:** these are guidelines, not hard limits. Under 400 lines is
+  preferred. 400 to 600 lines is acceptable. At 600 to 800 lines, evaluate the
+  file's responsibility boundaries. Over 800 lines needs a written
+  justification in the pull request, or a refactor. Do not split a cohesive
+  implementation only to meet a line count.
+- **Pull request size:** a pull request whose diff is over 250,000 characters
+  is split into multiple pull requests.
 - **Style:** plain commits and PRs written for people, saying what changed and
   why. No emojis and no em or en dashes in prose, comments or commit messages.
