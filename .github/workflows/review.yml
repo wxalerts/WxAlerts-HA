@@ -1,0 +1,81 @@
+name: Review
+
+# Claude and Codex each review every unit of the PR diff at the exact head. The
+# gate passes only when every required unit and the cross file pass are covered
+# by at least one provider and no high finding is open. Wiki: Dev-Claude-PR-Reviewer.
+# pull_request_target: the workflow and scripts come from the base branch, never
+# from the PR. No PR code is checked out or run; the diff is read over the API.
+on:
+  pull_request_target:
+    # edited: removing the WIP prefix starts the review.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  claude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      outcome: ${{ steps.review.outputs.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: review
+        env:
+          PROVIDER: claude
+          BOT_NAME: claude-reviewer
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FORGEJO_TOKEN: ${{ secrets.CLAUDE_REVIEWER_TOKEN }}
+          FORGEJO_API: ${{ github.server_url }}/api/v1
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/pr-review.mjs
+
+  # Runs on the host runner label `codex` (CT 124, user codex-runner), where the
+  # codex CLI is signed in with ChatGPT. The codex child gets a scrubbed environment.
+  codex:
+    runs-on: codex
+    timeout-minutes: 70
+    outputs:
+      outcome: ${{ steps.review.outputs.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: review
+        env:
+          PROVIDER: codex
+          BOT_NAME: codex-reviewer
+          MODEL: ${{ vars.CODEX_MODEL }}
+          FORGEJO_TOKEN: ${{ secrets.CODEX_REVIEWER_TOKEN }}
+          FORGEJO_API: ${{ github.server_url }}/api/v1
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/pr-review.mjs
+
+  # The required status context is `Review / gate (pull_request_target)`; keep the job name.
+  gate:
+    needs: [claude, codex]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          MODE: gate
+          CLAUDE_OUTCOME: ${{ needs.claude.outputs.outcome }}
+          CODEX_OUTCOME: ${{ needs.codex.outputs.outcome }}
+          FORGEJO_TOKEN: ${{ secrets.CLAUDE_REVIEWER_TOKEN }}
+          FORGEJO_API: ${{ github.server_url }}/api/v1
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/pr-review.mjs
