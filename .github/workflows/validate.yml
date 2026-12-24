@@ -2,7 +2,17 @@ name: Validate
 
 on:
   push:
+    paths-ignore:
+      - 'scripts/review/**'
+      - 'scripts/pr-review.mjs'
+      - '.github/workflows/review.yml'
+      - 'AGENTS.md'
   pull_request:
+    paths-ignore:
+      - 'scripts/review/**'
+      - 'scripts/pr-review.mjs'
+      - '.github/workflows/review.yml'
+      - 'AGENTS.md'
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
