@@ -1,0 +1,164 @@
+[
+ {
+  "id": 1211,
+  "name": "Compat/Breaking",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "c62828",
+  "description": "Breaking change that won't be backward compatible",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1211"
+ },
+ {
+  "id": 1205,
+  "name": "Kind/Bug",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "ee0701",
+  "description": "Something is not working",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1205"
+ },
+ {
+  "id": 1210,
+  "name": "Kind/Documentation",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "37474f",
+  "description": "Documentation changes",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1210"
+ },
+ {
+  "id": 1207,
+  "name": "Kind/Enhancement",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "84b6eb",
+  "description": "Improve existing functionality",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1207"
+ },
+ {
+  "id": 1206,
+  "name": "Kind/Feature",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "0288d1",
+  "description": "New functionality",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1206"
+ },
+ {
+  "id": 1208,
+  "name": "Kind/Security",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "9c27b0",
+  "description": "This is security issue",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1208"
+ },
+ {
+  "id": 1209,
+  "name": "Kind/Testing",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "795548",
+  "description": "Issue or pull request related to testing",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1209"
+ },
+ {
+  "id": 1219,
+  "name": "Priority/Critical",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "b71c1c",
+  "description": "The priority is critical",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1219"
+ },
+ {
+  "id": 1220,
+  "name": "Priority/High",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "d32f2f",
+  "description": "The priority is high",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1220"
+ },
+ {
+  "id": 1222,
+  "name": "Priority/Low",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "4caf50",
+  "description": "The priority is low",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1222"
+ },
+ {
+  "id": 1221,
+  "name": "Priority/Medium",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "e64a19",
+  "description": "The priority is medium",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1221"
+ },
+ {
+  "id": 1214,
+  "name": "Reviewed/Confirmed",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "795548",
+  "description": "Issue has been confirmed",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1214"
+ },
+ {
+  "id": 1212,
+  "name": "Reviewed/Duplicate",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "616161",
+  "description": "This issue or pull request already exists",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1212"
+ },
+ {
+  "id": 1213,
+  "name": "Reviewed/Invalid",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "546e7a",
+  "description": "Invalid issue",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1213"
+ },
+ {
+  "id": 1215,
+  "name": "Reviewed/Won't Fix",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "eeeeee",
+  "description": "This issue won't be fixed",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1215"
+ },
+ {
+  "id": 1218,
+  "name": "Status/Abandoned",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "222222",
+  "description": "Somebody has started to work on this but abandoned work",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1218"
+ },
+ {
+  "id": 1217,
+  "name": "Status/Blocked",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "880e4f",
+  "description": "Something is blocking this issue or pull request",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1217"
+ },
+ {
+  "id": 1216,
+  "name": "Status/Need More Info",
+  "exclusive": true,
+  "is_archived": false,
+  "color": "424242",
+  "description": "Feedback is required to reproduce issue or to continue work",
+  "url": "https://git.thechance.family/api/v1/orgs/WxAlerts/labels/1216"
+ }
+]

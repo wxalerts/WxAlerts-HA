@@ -1,0 +1,83 @@
+[
+ {
+  "id": 770,
+  "name": "bug",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "d73a4a",
+  "description": "Something isn't working",
+  "url": "https://git.thechance.family/api/v1/repos/WxAlerts/WxAlerts-HA/labels/770"
+ },
+ {
+  "id": 771,
+  "name": "documentation",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "0075ca",
+  "description": "Improvements or additions to documentation",
+  "url": "https://git.thechance.family/api/v1/repos/WxAlerts/WxAlerts-HA/labels/771"
+ },
+ {
+  "id": 772,
+  "name": "duplicate",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "cfd3d7",
+  "description": "This issue or pull request already exists",
+  "url": "https://git.thechance.family/api/v1/repos/WxAlerts/WxAlerts-HA/labels/772"
+ },
+ {
+  "id": 773,
+  "name": "enhancement",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "a2eeef",
+  "description": "New feature or request",
+  "url": "https://git.thechance.family/api/v1/repos/WxAlerts/WxAlerts-HA/labels/773"
+ },
+ {
+  "id": 774,
+  "name": "good first issue",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "7057ff",
+  "description": "Good for newcomers",
+  "url": "https://git.thechance.family/api/v1/repos/WxAlerts/WxAlerts-HA/labels/774"
+ },
+ {
+  "id": 775,
+  "name": "help wanted",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "008672",
+  "description": "Extra attention is needed",
+  "url": "https://git.thechance.family/api/v1/repos/WxAlerts/WxAlerts-HA/labels/775"
+ },
+ {
+  "id": 776,
+  "name": "invalid",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "e4e669",
+  "description": "This doesn't seem right",
+  "url": "https://git.thechance.family/api/v1/repos/WxAlerts/WxAlerts-HA/labels/776"
+ },
+ {
+  "id": 777,
+  "name": "question",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "d876e3",
+  "description": "Further information is requested",
+  "url": "https://git.thechance.family/api/v1/repos/WxAlerts/WxAlerts-HA/labels/777"
+ },
+ {
+  "id": 778,
+  "name": "wontfix",
+  "exclusive": false,
+  "is_archived": false,
+  "color": "ffffff",
+  "description": "This will not be worked on",
+  "url": "https://git.thechance.family/api/v1/repos/WxAlerts/WxAlerts-HA/labels/778"
+ }
+]
